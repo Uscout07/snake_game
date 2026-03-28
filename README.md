@@ -5,7 +5,7 @@ A terminal-based Snake game built in Rust using [crossterm](https://github.com/c
 ## Demo
 
 ```
- . . . . . . . . . . . . . . . . . . . . 
+  
                                                 . . . . . . . . . . . . . . . . . . . . 
                                                 . . . . . . . . . . . . . . . ■ ■ ■ ■ ■ 
                                                 . . . . . . . . . . . . . . . . . . . ■ 
