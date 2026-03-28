@@ -2,13 +2,13 @@ use crossterm::{
     cursor::MoveTo, 
     event::{self, Event, KeyCode}, 
     execute, 
-    terminal::{Clear, ClearType, disable_raw_mode, enable_raw_mode},
+    terminal::{Clear, ClearType, size, disable_raw_mode, enable_raw_mode},
 };
 
 use std::{
     io::{self, Write},
     thread,
-    time::Duration,
+    time::Duration, u16,
 };
 
 use rand::RngExt;
@@ -21,9 +21,14 @@ enum Direction {
 }
 
 fn main() -> io::Result<()> {
+    let (term_width, term_height) = size()?;
     let width = 20;
     let height = 20;
 
+    let grid_width = width * 2; 
+    let padding_x = (term_width as i32 - grid_width) / 2;
+    let padding_y = (term_height as i32 - height) / 2;
+   
     let mut snake = vec![(5, 5), (4, 5), (3, 5)];
     let mut direction = Direction::Right;
 
@@ -34,12 +39,15 @@ fn main() -> io::Result<()> {
     );
 
     enable_raw_mode()?;
-
+    execute!(io::stdout(), Clear(ClearType::All), MoveTo(0, 0))?; 
+   
     loop {
         clear_screen()?;
 
         
         for y in 0..height {
+            execute!(io::stdout(), MoveTo(padding_x as u16, (padding_y+y) as u16))?;
+           
             for x in 0..width {
                 if snake.contains(&(x, y)) {
                     print!("■ ");
@@ -49,10 +57,12 @@ fn main() -> io::Result<()> {
                     print!(". "); 
                 }
             }
-            print!("\r\n");
+
         }
-        print!("Score: {}\r\n", snake.len()-3);
+        execute!(io::stdout(), MoveTo(padding_x as u16, (padding_y + height) as u16))?;
+        print!("Score: {}", snake.len() - 3);
         io::stdout().flush()?;
+
         
         if event::poll(Duration::from_millis(0))? {
             if let Event::Key(key) = event::read()? {
@@ -97,37 +107,24 @@ fn main() -> io::Result<()> {
             snake.pop();
         }
         thread::sleep(Duration::from_millis(150));
+       
 
        
     }
 
-    disable_raw_mode()?;
-
-    clear_screen()?;
-
-    println!("Score: {}", snake.len()-3);
-
-    println!(" 
-
-
-
-  ░██████                                             ░██████                                     ░██ 
- ░██   ░██                                           ░██   ░██                                    ░██ 
-░██         ░██████   ░█████████████   ░███████     ░██     ░██ ░██    ░██  ░███████  ░██░████    ░██ 
-░██  █████       ░██  ░██   ░██   ░██ ░██    ░██    ░██     ░██ ░██    ░██ ░██    ░██ ░███        ░██ 
-░██     ██  ░███████  ░██   ░██   ░██ ░█████████    ░██     ░██  ░██  ░██  ░█████████ ░██         ░██ 
- ░██  ░███ ░██   ░██  ░██   ░██   ░██ ░██            ░██   ░██    ░██░██   ░██        ░██             
-  ░█████░█  ░█████░██ ░██   ░██   ░██  ░███████       ░██████      ░███     ░███████  ░██         ░██ 
-                                                                                                      
-
-
-
-                                                                                                      
-                                                                                                      ");
+    disable_raw_mode()?; 
+    println!("  
+  ╔══════════════════════╗  ");
+    println!("  ║      GAME OVER       ║  ");
+    println!("  ║     Score: {:>3}       ║  ", snake.len() - 3);
+    println!("  ╚══════════════════════╝  ");
+    io::stdout().flush()?;
+    thread::sleep(Duration::from_millis(2000));
     Ok(())
 }
 
 fn clear_screen() -> io::Result<()> {
-    execute!(io::stdout(), Clear(ClearType::All), MoveTo(0,0),)?;
+    execute!(io::stdout(), MoveTo(0, 0))?;
     Ok(())
 }
+
